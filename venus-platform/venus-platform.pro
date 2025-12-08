@@ -18,6 +18,7 @@ QMAKE_CXXFLAGS += -std=c++17
 INCLUDEPATH += ..
 
 HEADERS = \
+	../avahi-qt/qt-watch.h \
 	../src/alarm_item.hpp \
 	../src/alarm_monitor.hpp \
 	../src/application.hpp \
@@ -42,6 +43,7 @@ HEADERS = \
 	../src/vebus_backup.hpp \
 
 SOURCES = \
+	../avahi-qt/qt-watch.cpp \
 	../src/alarm_item.cpp \
 	../src/alarm_monitor.cpp \
 	../src/application.cpp \
@@ -108,3 +110,5 @@ CONFIG(debug, debug|release) {
 gcc {
 	QMAKE_CXXFLAGS += -Wno-psabi
 }
+
+LIBS += -lavahi-common -lavahi-client
