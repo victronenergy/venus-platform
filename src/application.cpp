@@ -647,6 +647,12 @@ void Application::manageDaemontoolsServices()
 	new DaemonToolsService(mSettings, "/service/avahi-autoipd", "Settings/Services/EthernetLinkLocal",
 						   this, QStringList() << "-s" << "avahi-autoipd");
 
+	if (mService->itemGetOrCreate("Device/ProductId")->getLocalValue().toString().toInt(nullptr, 16) == 0xC017) {
+		DaemonToolsService *koro = new DaemonToolsService("/service/dbus-koro", this);
+		koro->setSveCtlArgs({"-s", "dbus-koro"});
+		koro->install();
+	}
+
 	QList<int> startDess{1, 2, 3, 4, 5};
 	new DaemonToolsService(mSettings, "/service/venus-dynamicess", "Settings/DynamicEss/Mode", startDess,
 						   this, false, {"-s", "venus-dynamicess"});
@@ -801,6 +807,10 @@ void Application::start()
 	mService->itemGetOrCreateAndProduce("ProductName", "GX Device");
 	mService->itemGetOrCreateAndProduce("DeviceInstance", 0);
 
+	QProcess *proc = Application::spawn("/usr/bin/product-id");
+	proc->waitForFinished();
+	mService->itemGetOrCreateAndProduce("Device/ProductId", QString(proc->readAllStandardOutput().trimmed()));
+
 	manageDaemontoolsServices();
 
 	createItemsForFlashmq();
@@ -823,13 +833,9 @@ void Application::start()
 	mService->itemGetOrCreate("Device")->itemAddChild("Reboot", new VeQItemReboot());
 	mService->itemGetOrCreate("Device")->itemAddChild("Time", new VeQItemTime());
 
-	QProcess *proc = Application::spawn("/sbin/get-unique-id");
+	proc = Application::spawn("/sbin/get-unique-id");
 	proc->waitForFinished();
 	mService->itemGetOrCreateAndProduce("Device/UniqueId", QString(proc->readAllStandardOutput().trimmed()));
-
-	proc = Application::spawn("/usr/bin/product-id");
-	proc->waitForFinished();
-	mService->itemGetOrCreateAndProduce("Device/ProductId", QString(proc->readAllStandardOutput().trimmed()));
 
 	QString model = readFirstLineFromFile("/sys/firmware/devicetree/base/model");
 	mService->itemGetOrCreateAndProduce("Device/Model", model);
