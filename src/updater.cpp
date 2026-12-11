@@ -12,6 +12,7 @@ QString updateFile = QString::fromUtf8("/var/run/swupdate-status");
 QString updateFileRelease = QString::fromUtf8("/var/run/swupdate-status-release");
 QString updateScript = QString::fromUtf8("/opt/victronenergy/swupdate-scripts/check-updates.sh");
 QString versionFile = QString::fromUtf8("/var/run/versions");
+QString betaFeedsFile = QString::fromUtf8("/var/run/swupdate-beta-feeds");
 QString setVersionScript = QString::fromUtf8("/opt/victronenergy/swupdate-scripts/set-version.sh");
 
 typedef enum {
@@ -140,10 +141,12 @@ Updater::Updater(VeQItem *parentItem, QObject *parent) :
 	touchFile(updateFile);
 	touchFile(updateFileRelease);
 	touchFile(versionFile);
+	touchFile(betaFeedsFile);
 
 	mUpdateWatcher.addPath(updateFile);
 	mUpdateWatcher.addPath(updateFileRelease);
 	mUpdateWatcher.addPath(versionFile);
+	mUpdateWatcher.addPath(betaFeedsFile);
 
 	mItem = parentItem->itemGetOrCreate("Firmware");
 
@@ -165,6 +168,10 @@ Updater::Updater(VeQItem *parentItem, QObject *parent) :
 	connect(&mUpdateWatcher, &QFileSystemWatcher::fileChanged, this, &Updater::checkFile);
 
 	mItem->itemGetOrCreate("Backup")->itemAddChild("Activate", new VeQItemSwitchVersion());
+
+	mItem->itemGetOrCreate("BetaFeeds")->itemAddChild("List", new VeQItemQuantity());
+	if (QFile(betaFeedsFile).size() > 0)
+		getBetaFeedsFromFile(betaFeedsFile);
 
 	VeQItem *online = mItem->itemGetOrCreate("Online");
 	online->itemAddChild("AvailableVersion", new VeQItemQuantity());
@@ -240,6 +247,14 @@ void Updater::getRootfsInfoFromFile(const QString &fileName)
 	}
 }
 
+void Updater::getBetaFeedsFromFile(QString const &fileName)
+{
+	QFile file(fileName);
+
+	if (file.open(QIODevice::ReadOnly | QIODevice::Text))
+		mItem->itemGetOrCreateAndProduce("BetaFeeds/List", QString::fromUtf8(file.readAll()).trimmed());
+}
+
 void Updater::checkFile(const QString &fileName)
 {
 	if (fileName == updateFile)
@@ -248,6 +263,8 @@ void Updater::checkFile(const QString &fileName)
 		getUpdateInfoFromFile(fileName, "release");
 	if (fileName == versionFile)
 		getRootfsInfoFromFile(fileName);
+	if (fileName == betaFeedsFile)
+		getBetaFeedsFromFile(fileName);
 }
 
 void Updater::touchFile(QString const &fileName)
