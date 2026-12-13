@@ -1,6 +1,10 @@
 #pragma once
 
+#include <QFileSystemWatcher>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QObject>
+#include <QTimer>
 #include <QVariant>
 
 #include <veutil/qt/daemontools_service.hpp>
@@ -88,6 +92,8 @@ public:
 
 private slots:
 	void checkVrmTunnel();
+	void checkGuiV2Wasm();
+	void onGuiV2WasmChecked(QNetworkReply *reply);
 	void onServiceFound(VenusService *service);
 
 private:
@@ -97,10 +103,15 @@ private:
 
 	VeQItem *mVncEnabled;
 	VeQItem *mVrmPortal;
+	VeQItem *mVrmConnectionError;
 	VeQItem *mNodeRed = nullptr;
 	VeQItem *mSignalK = nullptr;
 
 	bool mEvChargerFound = false;
+	bool mVrmLacksGuiV2Wasm = false;
+	QFileSystemWatcher mGuiV2WasmWatcher;
+	QNetworkAccessManager mNetworkManager;
+	QTimer mGuiV2WasmTimer;
 };
 
 class SecurityProfiles : public QObject {
