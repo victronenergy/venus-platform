@@ -25,6 +25,7 @@ HEADERS = \
 	../src/button_handler.hpp \
 	../src/buzzer.hpp \
 	../src/display_controller.hpp \
+	../src/empirbus_browser.hpp \
 	../src/led_controller.hpp \
 	../src/modifications_check.hpp \
 	../src/mqtt_bridge_registrator.hpp \
@@ -50,6 +51,7 @@ SOURCES = \
 	../src/buzzer.cpp \
 	../src/button_handler.cpp \
 	../src/display_controller.cpp \
+	../src/empirbus_browser.cpp \
 	../src/led_controller.cpp \
 	../src/main.cpp \
 	../src/modifications_check.cpp \

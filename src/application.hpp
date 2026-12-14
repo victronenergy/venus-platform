@@ -19,6 +19,7 @@
 #include "updater.hpp"
 #include "venus_services.hpp"
 #include "vebus_backup.hpp"
+#include "empirbus_browser.hpp"
 
 struct FreeSpace
 {
@@ -131,6 +132,7 @@ private:
 	VeQItem *mLinkLocalItem;
 	NetworkController *mNetworkController;
 	ButtonHandler *mButtonHandler = nullptr;
+	EmpirBusBrowser *mEmpirBusBrowser;
 
 	QString mLanguage;
 	QTranslator mTranslator;
