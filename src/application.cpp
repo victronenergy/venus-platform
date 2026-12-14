@@ -878,6 +878,8 @@ void Application::start()
 	VeQItem *modChecks = mService->itemGetOrCreate("ModificationChecks");
 	new ModificationChecks(modChecks, this);
 
+	mEmpirBusBrowser = new EmpirBusBrowser(mService, this);
+
 	// Scan for dbus services
 	mVenusServices->initialScan();
 

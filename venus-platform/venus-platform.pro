@@ -18,12 +18,14 @@ QMAKE_CXXFLAGS += -std=c++17
 INCLUDEPATH += ..
 
 HEADERS = \
+	../avahi-qt/qt-watch.h \
 	../src/alarm_item.hpp \
 	../src/alarm_monitor.hpp \
 	../src/application.hpp \
 	../src/button_handler.hpp \
 	../src/buzzer.hpp \
 	../src/display_controller.hpp \
+	../src/empirbus_browser.hpp \
 	../src/led_controller.hpp \
 	../src/modifications_check.hpp \
 	../src/mqtt_bridge_registrator.hpp \
@@ -42,12 +44,14 @@ HEADERS = \
 	../src/vebus_backup.hpp \
 
 SOURCES = \
+	../avahi-qt/qt-watch.cpp \
 	../src/alarm_item.cpp \
 	../src/alarm_monitor.cpp \
 	../src/application.cpp \
 	../src/buzzer.cpp \
 	../src/button_handler.cpp \
 	../src/display_controller.cpp \
+	../src/empirbus_browser.cpp \
 	../src/led_controller.cpp \
 	../src/main.cpp \
 	../src/modifications_check.cpp \
@@ -108,3 +112,5 @@ CONFIG(debug, debug|release) {
 gcc {
 	QMAKE_CXXFLAGS += -Wno-psabi
 }
+
+LIBS += -lavahi-common -lavahi-client
