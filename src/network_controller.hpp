@@ -36,14 +36,16 @@ class VeQItemGatewayEnabled : public VeQItemQuantity {
 	Q_OBJECT
 
 public:
-	VeQItemGatewayEnabled(CmTechnology *tech);
+	VeQItemGatewayEnabled(CmManager *manager, const QString &type);
 	int setValue(const QVariant &value) override;
 
 private slots:
+	void connectTechnology();
 	void updateGatewayEnabled();
 
 private:
-	CmTechnology *mTech;
+	CmManager *mConnman;
+	QString mType;
 };
 
 class NetworkController : public QObject
