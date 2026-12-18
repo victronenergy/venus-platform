@@ -6,6 +6,8 @@
 #include "security_profiles.hpp"
 
 QString const passwordFileName = QStringLiteral("/data/conf/vncpassword.txt");
+QString const guiV2WasmDir = QStringLiteral("/var/www/venus/gui-v2");
+QString const guiV2WasmHashFile = guiV2WasmDir + "/venus-gui-v2.wasm.sha256";
 static QTimer securityCheckDisableTimer;
 
 SecurityApi::SecurityApi(VeQItem *pltService, VeQItemSettings *settings) :
@@ -252,6 +254,57 @@ VrmTunnelSetup::VrmTunnelSetup(VeQItem *pltService, VeQItemSettings *settings,
 		mSignalK = settings->root()->itemGetOrCreate("Settings/Services/SignalK");
 		mSignalK->getValueAndChanges(this, &VrmTunnelSetup::checkVrmTunnel);
 	}
+
+	// Check when VRM Portal or the VRM connection changes, and 5 s after the gui-v2
+	// wasm changes, to let its copy finish.
+	auto checkGuiV2WasmSoon = [this] { mGuiV2WasmTimer.start(std::chrono::seconds(5)); };
+	mGuiV2WasmTimer.setSingleShot(true);
+	connect(&mGuiV2WasmTimer, &QTimer::timeout, this, &VrmTunnelSetup::checkGuiV2Wasm);
+	mGuiV2WasmWatcher.addPath(guiV2WasmDir);
+	connect(&mGuiV2WasmWatcher, &QFileSystemWatcher::fileChanged, this, checkGuiV2WasmSoon);
+	connect(&mGuiV2WasmWatcher, &QFileSystemWatcher::directoryChanged, this, checkGuiV2WasmSoon);
+	mNetworkManager.setTransferTimeout();
+	connect(&mNetworkManager, &QNetworkAccessManager::finished, this, &VrmTunnelSetup::onGuiV2WasmChecked);
+	mVrmConnectionError = VeQItems::getRoot()->itemGetOrCreate("dbus/com.victronenergy.logger/Vrm/ConnectionError");
+	mVrmConnectionError->getValueAndChanges(this, &VrmTunnelSetup::checkGuiV2Wasm);
+	mVrmPortal->getValueAndChanges(this, &VrmTunnelSetup::checkGuiV2Wasm);
+}
+
+void VrmTunnelSetup::checkGuiV2Wasm()
+{
+	// (Re)watch: a file replaced by rename loses its watch.
+	mGuiV2WasmWatcher.addPath(guiV2WasmHashFile);
+
+	// Only while the last contact with VRM succeeded: a GX without internet doesn't ask.
+	if (mVrmPortal->getLocalValue().toInt() != VRM_PORTAL_FULL || mVrmConnectionError->getLocalValue() != QVariant(0))
+		return;
+
+	QFile file(guiV2WasmHashFile);
+	if (!file.open(QIODevice::ReadOnly))
+		return;
+
+	QString sha256 = QString::fromLatin1(file.read(64));
+	QNetworkRequest request(QUrl("https://updates.victronenergy.com/venus-gui/" + sha256 + "/venus-gui-v2.wasm"));
+	request.setHeader(QNetworkRequest::UserAgentHeader, "venus-platform");
+	// An older reply must not overrule this one.
+	qDeleteAll(mNetworkManager.findChildren<QNetworkReply *>());
+	mNetworkManager.head(request);
+}
+
+void VrmTunnelSetup::onGuiV2WasmChecked(QNetworkReply *reply)
+{
+	reply->deleteLater();
+
+	const int httpCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+	if (httpCode == 200 || httpCode == 404) {
+		mVrmLacksGuiV2Wasm = httpCode == 404;
+		checkVrmTunnel();
+	}
+
+	// While VRM lacks the wasm, or after an error, ask again hourly: the wasm can
+	// be uploaded later. A pending check of a changed wasm goes first.
+	if (httpCode != 200 && !mGuiV2WasmTimer.isActive())
+		mGuiV2WasmTimer.start(std::chrono::hours(1));
 }
 
 void VrmTunnelSetup::checkVrmTunnel()
@@ -283,6 +336,11 @@ void VrmTunnelSetup::checkVrmTunnel()
 	// EV Charging Station its admin page depends on the tunnel
 	} else if (mEvChargerFound) {
 		qDebug() << "[tunnel] tunnel for EV charger";
+		doTunnel = true;
+
+	// VRM lacks the gui-v2 wasm: its Remote Console gets it from the GX
+	} else if (mVrmLacksGuiV2Wasm) {
+		qDebug() << "[tunnel] tunnel for gui-v2 wasm VRM lacks";
 		doTunnel = true;
 	}
 
