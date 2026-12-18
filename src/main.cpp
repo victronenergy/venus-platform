@@ -1,7 +1,7 @@
 #include <iostream>
 #include <src/application.hpp>
 
-static const char *version = "2.55";
+static const char *version = "2.56";
 
 int main(int argc, char *argv[])
 {
