@@ -346,6 +346,7 @@ public:
 		add("Services/Eebus", 0, 0, 1);
 		add("Services/EthernetLinkLocal", 1, 0, 1);
 		add("Services/Evcc", 1, 0, 1);
+		add("Services/GxApps", 1, 1, 3);
 		add("Services/Modbus", 0, 0, 1);
 		add("Services/MqttLocal", 0, 0, 2);
 		add("Services/NodeRed", 0, 0, 2);
@@ -686,6 +687,14 @@ void Application::manageDaemontoolsServices()
 							   mSettings->root()->itemGetOrCreate("Settings/Services/NodeRed"));
 		VeQItemNodeRedReset *reset = new VeQItemNodeRedReset(mNodeRed, mService->itemGet("Services/NodeRed/Mode"));
 		mService->itemGetOrCreate("Services/NodeRed")->itemAddChild("FactoryReset", reset);
+	}
+
+	// The extension manager runs in every mode, 1 to 3, and is restarted when the mode
+	// changes, since it reads the mode only when it starts.
+	if (templateExists("venus-extension-manager")) {
+		QList<int> start = QList<int>() << 1 << 2 << 3;
+		new DaemonToolsService(mSettings, "/service/venus-extension-manager", "Settings/Services/GxApps", start,
+							   this, true, QStringList() << "-s" << "venus-extension-manager");
 	}
 
 	if (serviceExists("signalk-server")) {
