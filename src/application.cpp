@@ -300,6 +300,16 @@ public:
 
 		QString mBacklightDevice = getFeature("backlight_device");
 
+		// Default to the update feed and image type the image was made for:
+		// an image for an extra beta feed updates from that beta feed.
+		QString betaFeed = getFeature("beta-feed");
+		int releaseType = 0;
+		if (!betaFeed.isEmpty()) {
+			betaFeed = "beta-" + betaFeed;
+			releaseType = 1;
+		}
+		int imageType = getFeature("image-type") == "large" ? 1 : 0;
+
 		add("Gps/Format", 0, 0, 0);
 		add("Gps/SpeedUnit", "km/h");
 
@@ -356,10 +366,10 @@ public:
 		add("Services/Socketcand", 0, 0, 1);
 		add("System/AccessLevel", 1, 0, 3);
 		add("System/AutoUpdate", 2, 0, 3);
-		add("System/BetaFeed", "");
-		add("System/ImageType", 0, 0, 1);
+		add("System/BetaFeed", betaFeed);
+		add("System/ImageType", imageType, 0, 1);
 		add("System/LogLevel", 2, 0, 0);
-		add("System/ReleaseType", 0, 0, 3);
+		add("System/ReleaseType", releaseType, 0, 3);
 		add("System/TimeZone", "/UTC");
 		add("System/Units/Altitude", "");
 		add("System/Units/Distance", "");
