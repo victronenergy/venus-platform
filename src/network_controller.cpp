@@ -43,7 +43,7 @@ void VeQItemGatewayEnabled::updateGatewayEnabled()
 }
 
 NetworkController::NetworkController(VeQItem *parentItem, QObject *parent)
-	: QObject{parent}, mWifiService(nullptr), mEthernetService(nullptr)
+	: QObject{parent}, mWifiService(nullptr), mEthernetService(nullptr), mAgent(nullptr)
 {
 	mConnman = CmManager::instance(this);
 	VeQItemJson *parser = new VeQItemJson();
@@ -181,12 +181,17 @@ void NetworkController::handleCommand(const QJsonDocument &doc)
 	if (map.contains("Agent")) {
 		if (doc["Agent"] == "on")
 			mAgent = mConnman->registerAgent("/com/victronenergy/ccgx");
-		else if (map["Agent"] == "off")
+		else if (map["Agent"] == "off") {
 			mConnman->unRegisterAgent("/com/victronenergy/ccgx");
+			mAgent = nullptr;
+		}
 	} else if (map.contains("Action")) {
 		if (map["Action"] == "connect") {
 			if (mWifiService && mWifiService != service)
 				mWifiService->disconnect();
+			// After a restart of venus-platform, the GUI doesn't send {"Agent":"on"} again.
+			if (!mAgent)
+				mAgent = mConnman->registerAgent("/com/victronenergy/ccgx");
 			mAgent->passphrase(doc["Passphrase"].toString());
 			mWifiService = service;
 
