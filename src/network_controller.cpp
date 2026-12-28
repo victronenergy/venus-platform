@@ -23,23 +23,33 @@ int VeQItemScan::setValue(const QVariant &value)
 	return VeQItemAction::setValue(value);
 }
 
-VeQItemGatewayEnabled::VeQItemGatewayEnabled(CmTechnology *tech) :
-	mTech(tech)
+VeQItemGatewayEnabled::VeQItemGatewayEnabled(CmManager *manager, const QString &type) :
+	mConnman(manager), mType(type)
 {
-	produceValue(QVariant(tech->gatewayEnabled()));
-	connect(mTech, &CmTechnology::gatewayEnabledChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled);
+	connect(mConnman, &CmManager::technologyListChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled);
+	updateGatewayEnabled();
 }
 
 int VeQItemGatewayEnabled::setValue(const QVariant &value)
 {
-	mTech->gatewayEnabled(value.toBool());
+	CmTechnology *tech = mConnman->getTechnology(mType);
+	if (!tech)
+		return -1;
+
+	tech->gatewayEnabled(value.toBool());
 
 	return VeQItemQuantity::setValue(value);
 }
 
 void VeQItemGatewayEnabled::updateGatewayEnabled()
 {
-	produceValue(mTech->gatewayEnabled());
+	// Look it up again, a restart of connman deletes the technology and makes a new one.
+	CmTechnology *tech = mConnman->getTechnology(mType);
+	if (!tech)
+		return;
+
+	connect(tech, &CmTechnology::gatewayEnabledChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled, Qt::UniqueConnection);
+	produceValue(tech->gatewayEnabled());
 }
 
 NetworkController::NetworkController(VeQItem *parentItem, QObject *parent)
@@ -61,7 +71,7 @@ NetworkController::NetworkController(VeQItem *parentItem, QObject *parent)
 		wifi->itemAddChild("Scan", new VeQItemScan(mConnman));
 		wifi->itemAddChild("State", new VeQItemQuantity(-1, "", "Disconnected"));
 		wifi->itemAddChild("SignalStrength", new VeQItemQuantity());
-		wifi->itemAddChild("GatewayEnabled", new VeQItemGatewayEnabled(tech));
+		wifi->itemAddChild("GatewayEnabled", new VeQItemGatewayEnabled(mConnman, "wifi"));
 
 		services = mConnman->getServiceList("wifi");
 		for (auto &s: services) {
@@ -77,7 +87,7 @@ NetworkController::NetworkController(VeQItem *parentItem, QObject *parent)
 
 	tech = mConnman->getTechnology("ethernet");
 	if (tech)
-		ethernet->itemAddChild("GatewayEnabled", new VeQItemGatewayEnabled(tech));
+		ethernet->itemAddChild("GatewayEnabled", new VeQItemGatewayEnabled(mConnman, "ethernet"));
 
 	services = mConnman->getServiceList("ethernet");
 	if (!services.empty()) {
