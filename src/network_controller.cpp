@@ -23,21 +23,10 @@ int VeQItemScan::setValue(const QVariant &value)
 	return VeQItemAction::setValue(value);
 }
 
-// connman deletes and recreates its technologies when it restarts, so look them up on use.
 VeQItemGatewayEnabled::VeQItemGatewayEnabled(CmManager *manager, const QString &type) :
 	mConnman(manager), mType(type)
 {
-	connectTechnology();
-	connect(mConnman, &CmManager::technologyListChanged, this, &VeQItemGatewayEnabled::connectTechnology);
-}
-
-void VeQItemGatewayEnabled::connectTechnology()
-{
-	CmTechnology *tech = mConnman->getTechnology(mType);
-	if (!tech)
-		return;
-
-	connect(tech, &CmTechnology::gatewayEnabledChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled, Qt::UniqueConnection);
+	connect(mConnman, &CmManager::technologyListChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled);
 	updateGatewayEnabled();
 }
 
@@ -54,7 +43,13 @@ int VeQItemGatewayEnabled::setValue(const QVariant &value)
 
 void VeQItemGatewayEnabled::updateGatewayEnabled()
 {
-	produceValue(mConnman->getTechnology(mType)->gatewayEnabled());
+	// Look it up again, a restart of connman deletes the technology and makes a new one.
+	CmTechnology *tech = mConnman->getTechnology(mType);
+	if (!tech)
+		return;
+
+	connect(tech, &CmTechnology::gatewayEnabledChanged, this, &VeQItemGatewayEnabled::updateGatewayEnabled, Qt::UniqueConnection);
+	produceValue(tech->gatewayEnabled());
 }
 
 NetworkController::NetworkController(VeQItem *parentItem, QObject *parent)

@@ -40,7 +40,6 @@ public:
 	int setValue(const QVariant &value) override;
 
 private slots:
-	void connectTechnology();
 	void updateGatewayEnabled();
 
 private:
